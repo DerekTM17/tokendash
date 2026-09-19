@@ -1,4 +1,4 @@
-# token-dashboard — Backlog
+# TokenDash — Backlog
 
 Open work organized by horizon (Now / Soon / Someday) with `[tag]` for
 domain. Markdown checkboxes; edit by hand. Shipped items go to
@@ -8,7 +8,8 @@ domain. Markdown checkboxes; edit by hand. Shipped items go to
 
 Items we're actively working on or planning to do imminently.
 _Nothing active — `node scripts/reconcile.mjs` agrees with ccusage on all 11 models as of 2026-07-28._
-- [ ] **[tech-debt]** expectedShift accepts a bare dimension that can never match, silently. After the final-review fix, isPreRegistered matches "dimension/category" or a bare CATEGORY, so a declaration of expectedShift: ['model'] — the natural thing to write, and what the spec's prose invites — now exempts nothing and the user gets an unexplained confounded verdict where they had pre-registered. readInterventions CAN catch this: it cannot know category names (those live in the data) but the dimension names are a fixed closed list already hardcoded in intervention.js, and this module already restates exactly that kind of closed list (FACTOR_KEYS) for exactly that kind of validation. Fix is ~6 lines: warn (do not skip, the entry is inert anyway) when a bare expectedShift entry is 'model', 'project' or 'tokenType'. Exclude 'subagent' — it is legitimately both a dimension and a category. Deferred from the analysis-layer branch because the process allows one fix wave and this failure is honest rather than misleading: the shift still renders, only without the pre-registered label. Blast radius today is zero (no interventions.json on this machine). <!-- added 2026-09-04 -->
+- [ ] **[tech-debt]** Warn people when a planned change lists only a broad type, such as model, which silently never matches <!-- added 2026-09-04 -->
+  expectedShift accepts a bare dimension that can never match, silently. After the final-review fix, isPreRegistered matches "dimension/category" or a bare CATEGORY, so a declaration of expectedShift: ['model'] — the natural thing to write, and what the spec's prose invites — now exempts nothing and the user gets an unexplained confounded verdict where they had pre-registered. readInterventions CAN catch this: it cannot know category names (those live in the data) but the dimension names are a fixed closed list already hardcoded in intervention.js, and this module already restates exactly that kind of closed list (FACTOR_KEYS) for exactly that kind of validation. Fix is ~6 lines: warn (do not skip, the entry is inert anyway) when a bare expectedShift entry is 'model', 'project' or 'tokenType'. Exclude 'subagent' — it is legitimately both a dimension and a category. Deferred from the analysis-layer branch because the process allows one fix wave and this failure is honest rather than misleading: the shift still renders, only without the pre-registered label. Blast radius today is zero (no interventions.json on this machine).
 
 ## Soon
 
