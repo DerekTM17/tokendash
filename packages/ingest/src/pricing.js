@@ -30,8 +30,13 @@ const CACHE_WRITE_1H_MULTIPLIER = 2;
 
 const FALLBACK = {
   'claude-fable-5': { input: 10, output: 50 },
+  'claude-fable-5-1': { input: 10, output: 50, cacheRead: 0.25 },
   'claude-mythos-5': { input: 10, output: 50 },
   'claude-opus-5': { input: 5, output: 25 },
+  // Opus 5.5 is NOT Opus 5: $4/$20, and cache reads bill at 0.05x input, not
+  // 0.1x. Without its own key it prefix-matches `claude-opus-5` and silently
+  // overstates every call by 25%. Same shape for Fable 5.1's 0.025x reads.
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2 },
   'claude-opus-4-8': { input: 5, output: 25 },
   'claude-opus-4-7': { input: 5, output: 25 },
   'claude-opus-4-6': { input: 5, output: 25 },
@@ -43,9 +48,16 @@ const FALLBACK = {
   'claude-sonnet-4-5': { input: 3, output: 15 },
   'claude-sonnet-4': { input: 3, output: 15 },
   'claude-haiku-4-5': { input: 1, output: 5 },
-  'gpt-5.6-sol': { input: 5, output: 30 },
-  'gpt-5.6-terra': { input: 2.5, output: 15 },
-  'gpt-5.6-luna': { input: 1, output: 6 },
+  // OpenAI standard rates (developers.openai.com/api/docs/pricing, 2026-09-25).
+  // GPT-5.6 Sol's $4/$20 is promotional "through at least Nov 21, 2026" —
+  // re-check it then. Astra's >272K-input surcharge (2x input, 1.5x output) is
+  // not modeled; no local call has come near that size.
+  'gpt-6-astra': { input: 10, output: 50, cacheRead: 1 },
+  'gpt-6-sol': { input: 2, output: 10, cacheRead: 0.2 },
+  'gpt-6-luna': { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  'gpt-5.6-sol': { input: 4, output: 20, cacheRead: 0.4 },
+  'gpt-5.6-terra': { input: 2, output: 12, cacheRead: 0.2 },
+  'gpt-5.6-luna': { input: 0.2, output: 1.2, cacheRead: 0.02 },
   'gpt-5.5': { input: 5, output: 30 },
 };
 
@@ -78,19 +90,31 @@ const PRICING = {};
 for (const [model, rate] of Object.entries(FALLBACK)) PRICING[model] = withCacheRates(rate);
 for (const [model, rate] of Object.entries(loadVendored())) PRICING[model] = withCacheRates(rate);
 
-// Keys are matched as prefixes (longest match wins) so dated snapshots like
-// `claude-haiku-4-5-20251001` resolve to the `claude-haiku-4-5` entry.
+// A model resolves only by EXACT key, or by an exact key plus a recognised
+// snapshot/alias suffix — never by bare string prefix. The old prefix rule
+// priced `claude-opus-5-5` at `claude-opus-5`'s rate (it starts with that key)
+// and Opus 5.5 is a different price, so ~$46 of overstatement sat there with
+// nothing to flag it. A point release we have no entry for must come back
+// null, which routes it to the unpriced-model warning instead of a
+// plausible-looking wrong number.
+//
+// The suffixes are the spellings a known model legitimately arrives in:
+//   -20251001    Anthropic dated snapshot  (claude-haiku-4-5-20251001)
+//   -2026-04-23  OpenAI dated snapshot
+//   -latest      alias
+//   [1m]         Claude Code's 1M-context selector; same per-token rate
+// A new suffix shape gets caught the same way as a new model: it goes
+// unpriced and warns, rather than guessing.
+const SNAPSHOT_SUFFIX = /(-\d{8}|-\d{4}-\d{2}-\d{2}|-latest)?(\[1m\])?$/;
+
 export function priceForModel(model) {
   if (!model || model === 'unknown') return null;
-  let best = null;
-  let bestLen = -1;
-  for (const key of Object.keys(PRICING)) {
-    if (model.startsWith(key) && key.length > bestLen) {
-      best = PRICING[key];
-      bestLen = key.length;
-    }
-  }
-  return best;
+  // hasOwn, not `in`/index: 'constructor' and 'toString' must not resolve.
+  if (Object.hasOwn(PRICING, model)) return PRICING[model];
+  // Try the exact id first (the snapshot carries some dated keys itself, e.g.
+  // `gpt-5.5-pro-2026-04-23`), then the id with its suffix removed.
+  const base = model.replace(SNAPSHOT_SUFFIX, '');
+  return base !== model && Object.hasOwn(PRICING, base) ? PRICING[base] : null;
 }
 
 // Breaks a session's estimated cost into its four token components (USD), or

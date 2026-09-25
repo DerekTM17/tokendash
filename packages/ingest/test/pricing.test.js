@@ -15,13 +15,43 @@ describe('priceForModel', () => {
     assert.deepStrictEqual(io('claude-opus-4-8'), { input: 5, output: 25 });
   });
 
-  it('matches dated snapshots by prefix', () => {
+  it('matches dated snapshots of a known model', () => {
     assert.deepStrictEqual(io('claude-haiku-4-5-20251001'), { input: 1, output: 5 });
   });
 
-  it('prefers the longest matching prefix', () => {
+  it('never lets a shorter key shadow a longer one', () => {
     // "claude-opus-4-8" must not be shadowed by a shorter "claude-opus-4" key.
     assert.deepStrictEqual(io('claude-opus-4-8'), { input: 5, output: 25 });
+  });
+
+  it('does NOT price an unknown point release at its parent model\'s rate', () => {
+    // The trap: `claude-opus-5-5` was billed at Opus 5's rate for weeks because
+    // "claude-opus-5" is a string prefix of it. A model we have no entry for
+    // must come back null so the unpriced-model warning fires, not a
+    // plausible-looking wrong price.
+    assert.strictEqual(priceForModel('claude-opus-5-6'), null);
+    assert.strictEqual(priceForModel('claude-fable-5-2'), null);
+    assert.strictEqual(priceForModel('claude-sonnet-5-1'), null);
+    assert.strictEqual(priceForModel('gpt-5.6-sol-mini'), null);
+    assert.strictEqual(priceForModel('gpt-6-astra-fast'), null);
+    assert.strictEqual(priceForModel('claude-opus-4-9'), null);
+  });
+
+  it('still resolves snapshot and alias spellings of a known model', () => {
+    const opus5 = { input: 5, output: 25 };
+    assert.deepStrictEqual(io('claude-opus-5-20261001'), opus5);      // Anthropic date
+    assert.deepStrictEqual(io('claude-opus-5-latest'), opus5);        // alias
+    assert.deepStrictEqual(io('claude-opus-5[1m]'), opus5);           // 1M-context selector
+    assert.deepStrictEqual(io('claude-opus-5-20261001[1m]'), opus5);
+    assert.deepStrictEqual(io('gpt-5.6-sol-2026-10-01'), { input: 4, output: 20 }); // OpenAI date
+    // A dated snapshot must land on ITS model, not a sibling.
+    assert.deepStrictEqual(io('claude-opus-5-5-20261001'), { input: 4, output: 20 });
+  });
+
+  it('does not resolve inherited object keys as models', () => {
+    for (const bad of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      assert.strictEqual(priceForModel(bad), null, bad);
+    }
   });
 
   it('resolves claude-opus-5', () => {
@@ -49,10 +79,30 @@ describe('priceForModel', () => {
   });
 
   it('resolves OpenAI GPT models (Codex sessions)', () => {
-    assert.deepStrictEqual(io('gpt-5.6-sol'), { input: 5, output: 30 });
-    assert.deepStrictEqual(io('gpt-5.6-terra'), { input: 2.5, output: 15 });
-    assert.deepStrictEqual(io('gpt-5.6-luna'), { input: 1, output: 6 });
+    assert.deepStrictEqual(io('gpt-5.6-sol'), { input: 4, output: 20 });
+    assert.deepStrictEqual(io('gpt-5.6-terra'), { input: 2, output: 12 });
+    assert.deepStrictEqual(io('gpt-5.6-luna'), { input: 0.2, output: 1.2 });
     assert.deepStrictEqual(io('gpt-5.5'), { input: 5, output: 30 });
+  });
+
+  it('resolves the GPT-6 family — Astra read $0 until it was priced', () => {
+    assert.deepStrictEqual(io('gpt-6-astra'), { input: 10, output: 50 });
+    assert.deepStrictEqual(io('gpt-6-sol'), { input: 2, output: 10 });
+    assert.deepStrictEqual(io('gpt-6-luna'), { input: 0.1, output: 0.5 });
+    assert.strictEqual(priceForModel('gpt-6-astra').cacheRead, 1);
+  });
+
+  it('keeps point releases off their parent model\'s rate', () => {
+    // Both would prefix-match their parent (`claude-opus-5`, `claude-fable-5`)
+    // if the specific key were missing, and the parent is the wrong price.
+    const opus5 = priceForModel('claude-opus-5');
+    const opus55 = priceForModel('claude-opus-5-5');
+    assert.deepStrictEqual(io('claude-opus-5-5'), { input: 4, output: 20 });
+    assert.strictEqual(opus55.cacheRead, 0.2); // 0.05x input, not 0.1x
+    assert.notStrictEqual(opus55.input, opus5.input);
+
+    assert.strictEqual(priceForModel('claude-fable-5-1').cacheRead, 0.25); // 0.025x
+    assert.strictEqual(priceForModel('claude-fable-5').cacheRead, 1);
   });
 });
 
@@ -103,9 +153,9 @@ describe('costBreakdown', () => {
       cacheReadTokens: 1_000_000,
       cacheWriteTokens: 0,
     });
-    // 5 + 30 + 0.5 = 35.5 — OpenAI's cached-input rate is exactly 0.1x input,
+    // 4 + 20 + 0.4 = 24.4 — OpenAI's cached-input rate is exactly 0.1x input,
     // same discount the table already applies for Anthropic cache reads.
-    assert.strictEqual(Number(cost.toFixed(4)), 35.5);
+    assert.strictEqual(Number(cost.toFixed(4)), 24.4);
   });
 });
 
