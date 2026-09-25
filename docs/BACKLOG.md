@@ -20,6 +20,8 @@ Items we want to tackle in the near term but aren't started yet.
 - [ ] **[feat]** Spec guard 5 (Variance) was never built — the intervention panel shows two bare averages. The spec at docs/superpowers/specs/2026-09-03-analysis-layer-design.md requires the daily series for BOTH sides with n, mean and median, and calls the median load-bearing rather than decorative: daily cost has a coefficient of variation of 1.10, median $71 against mean $113, so the mean alone is dragged by a handful of expensive days. A 20% drop inside 50% daily spread is not a finding, and the panel currently cannot show that it isn't one. Nothing in factorsFor, evaluate or InterventionPanel computes a median or a per-day series. Deliberately deferred out of the analysis-layer build (2026-09-04 fix wave) because a per-window daily distribution is a feature, not a fix, and the wave already carried a Critical — but deferred VISIBLY: the plan previously claimed these figures were 'computed in factorsFor but not yet rendered', which was false and has been corrected in place. <!-- added 2026-09-04 -->
 - [ ] Re-check the GPT-5.6 Sol price after November 21, 2026 <!-- added 2026-09-25 -->
   OpenAI calls Sol's $4/$20 rate promotional through at least 2026-11-21 (developers.openai.com/api/docs/pricing). Then run scripts/update-pricing.mjs, compare the diff to the vendor page, and note that history is priced at the current rate.
+- [ ] Fix the code checker so it reads the dashboard's page files <!-- added 2026-09-25 -->
+  packages/dashboard eslint.config.js does not parse JSX: every .jsx file errors with 'Unexpected token <'. Root npm run lint also fails (config not found from repo root). Pre-existing, found 2026-09-25.
 
 ## Someday
 
