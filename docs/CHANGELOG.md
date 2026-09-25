@@ -6,6 +6,12 @@ also include **Tradeoffs / Alternatives considered**.
 
 Curated, not exhaustive — `git log` has every commit.
 
+## 2026-09-25
+
+### Codex spending shows again, and missing prices now show a warning
+
+**Why:** Codex work from the past week showed as $0 because its new model had no price. That model is now priced, and two Claude models and the GPT-5.6 family use their correct rates. A model with no price now triggers a banner on the dashboard instead of hiding in a log.
+
 ## 2026-09-04
 
 ### Analysis panels no longer claim more than the data can show
