@@ -21,6 +21,8 @@ describe('ingest CLI', () => {
       assert.ok(fs.existsSync(outPath), 'should write the output file');
       const data = JSON.parse(fs.readFileSync(outPath, 'utf8'));
       assert.ok(Array.isArray(data.sessions), 'output should contain a sessions array');
+      assert.ok(data.unpriced && typeof data.unpriced === 'object' && !Array.isArray(data.unpriced),
+        'output should carry an unpriced-models map (empty when everything is priced)');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

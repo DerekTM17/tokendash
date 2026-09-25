@@ -94,6 +94,11 @@ function ingest() {
     tools: [...new Set(normalized.map(s => s.tool))],
     sessions: normalized,
     totals,
+    // Models with tokens but no price, i.e. cost silently understated. Ships in
+    // the payload (not just the stderr WARNING above) because that warning sat
+    // in a log file nobody reads while a model read $0 for a week; the
+    // dashboard renders this as a banner. Empty object when all is priced.
+    unpriced: unpricedModels,
     interventions: interventionsWithResults,
   };
 

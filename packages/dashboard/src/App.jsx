@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useTokenData } from './hooks/useTokenData';
 import SummaryCards from './components/SummaryCards';
 import MetricsStrip from './components/MetricsStrip';
+import UnpricedNotice from './components/UnpricedNotice';
 import UsageChart from './components/UsageChart';
 import ActivityHeatmap from './components/ActivityHeatmap';
 import CostComposition from './components/CostComposition';
@@ -113,6 +114,7 @@ export default function App() {
         </header>
 
         <main style={{ maxWidth: 1280, margin: '0 auto', padding: '0 24px 80px' }}>
+          <UnpricedNotice unpriced={data?.unpriced} />
           <div style={{ marginTop: 28, marginBottom: 12 }}>
             <SummaryCards totals={filteredTotals} delay={0} />
           </div>
