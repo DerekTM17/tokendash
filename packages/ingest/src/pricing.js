@@ -37,21 +37,29 @@ const FALLBACK = {
   // 0.1x. Without its own key it prefix-matches `claude-opus-5` and silently
   // overstates every call by 25%. Same shape for Fable 5.1's 0.025x reads.
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2 },
+  // Sonnet 5.5 shares Opus 5.5's 0.05x cache reads — half of Sonnet 5's.
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-opus-4-8': { input: 5, output: 25 },
   'claude-opus-4-7': { input: 5, output: 25 },
   'claude-opus-4-6': { input: 5, output: 25 },
   'claude-opus-4-5': { input: 5, output: 25 },
   'claude-opus-4-1': { input: 15, output: 75 },
   'claude-opus-4': { input: 15, output: 75 },
-  'claude-sonnet-5': { input: 3, output: 15 },
+  // Sonnet 5's $2/$10 intro price became its standard price; the planned
+  // 2026-09-01 rise to $3/$15 was cancelled.
+  'claude-sonnet-5': { input: 2, output: 10 },
   'claude-sonnet-4-6': { input: 3, output: 15 },
   'claude-sonnet-4-5': { input: 3, output: 15 },
   'claude-sonnet-4': { input: 3, output: 15 },
+  // Haiku 5.5 is the prompts-up-to-100K rate. Longer prompts bill 5x
+  // ($0.50/$2.50); that tier is not modeled, the same gap as Astra's surcharge.
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-haiku-4-5': { input: 1, output: 5 },
-  // OpenAI standard rates (developers.openai.com/api/docs/pricing, 2026-09-25).
+  // OpenAI standard rates (developers.openai.com/api/docs/pricing, re-checked 2026-10-12).
   // GPT-5.6 Sol's $4/$20 is promotional "through at least Nov 21, 2026" —
   // re-check it then. Astra's >272K-input surcharge (2x input, 1.5x output) is
   // not modeled; no local call has come near that size.
+  'gpt-6.1-sol': { input: 2, output: 10, cacheRead: 0.1 },
   'gpt-6-astra': { input: 10, output: 50, cacheRead: 1 },
   'gpt-6-sol': { input: 2, output: 10, cacheRead: 0.2 },
   'gpt-6-luna': { input: 0.1, output: 0.5, cacheRead: 0.01 },

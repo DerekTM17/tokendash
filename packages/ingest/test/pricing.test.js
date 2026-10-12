@@ -103,6 +103,18 @@ describe('priceForModel', () => {
 
     assert.strictEqual(priceForModel('claude-fable-5-1').cacheRead, 0.25); // 0.025x
     assert.strictEqual(priceForModel('claude-fable-5').cacheRead, 1);
+
+    // Sonnet 5.5 read $0 for its first 85 sessions; its cache reads are 0.05x,
+    // half of Sonnet 5's.
+    assert.deepStrictEqual(io('claude-sonnet-5-5'), { input: 2, output: 10 });
+    assert.strictEqual(priceForModel('claude-sonnet-5-5').cacheRead, 0.1);
+    assert.strictEqual(priceForModel('claude-sonnet-5').cacheRead, 0.2);
+  });
+
+  it('prices the newest models', () => {
+    assert.deepStrictEqual(io('claude-haiku-5-5'), { input: 0.1, output: 0.5 });
+    assert.deepStrictEqual(io('gpt-6.1-sol'), { input: 2, output: 10 });
+    assert.strictEqual(priceForModel('gpt-6.1-sol').cacheRead, 0.1);
   });
 });
 
