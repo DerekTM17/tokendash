@@ -6,6 +6,12 @@ also include **Tradeoffs / Alternatives considered**.
 
 Curated, not exhaustive — `git log` has every commit.
 
+## 2026-10-12
+
+### Costs now include the newest Claude and OpenAI models
+
+**Why:** Sonnet 5.5 use was counted as free, which hid about $27 of spending. Haiku 5.5 and GPT-6.1 Sol now have prices too, checked against each company's own price list.
+
 ## 2026-09-25
 
 ### Codex spending shows again, and missing prices now show a warning
